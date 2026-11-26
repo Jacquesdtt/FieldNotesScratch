@@ -1,0 +1,48 @@
+from dataclasses import dataclass
+from pathlib import Path
+
+from markdown_it import MarkdownIt
+
+
+@dataclass(frozen=True)
+class Technique:
+    slug: str
+    reference: str
+    title: str
+    question: str
+    summary: str
+    source: str
+    html: str
+    template: str
+
+
+def load_techniques() -> dict[str, Technique]:
+    paths = list(Path(__file__).with_name("techniques").glob("*.md"))
+    card_links = {path.name: f"/toolkit/{path.stem}" for path in paths}
+    renderer = MarkdownIt("commonmark", {"html": False})
+
+    def render_card_link(renderer, tokens, index, options, env):
+        token = tokens[index]
+        if target := card_links.get(token.attrGet("href")):
+            token.attrSet("href", target)
+        return renderer.renderToken(tokens, index, options, env)
+
+    renderer.add_render_rule("link_open", render_card_link)
+    result = {}
+    for path in paths:
+        reference, title, question, body = path.read_text(encoding="utf-8").split("\n\n", 3)
+        summary = body.split("\n\n", 1)[0].removeprefix("*").removesuffix("*")
+        template = body.partition("\n## Template\n")[2].partition("\n## Further study\n")[0].strip()
+        labels = (line.removeprefix("- ") for line in template.splitlines() if line.strip())
+        template = "\n".join(label[0].upper() + label[1:] + ":" for label in labels)
+        result[path.stem] = Technique(
+            path.stem,
+            reference,
+            title.removeprefix("# "),
+            question.removeprefix("<!-- Question: ").removesuffix(" -->"),
+            summary,
+            body,
+            renderer.render(body),
+            template,
+        )
+    return dict(sorted(result.items(), key=lambda item: item[1].reference))

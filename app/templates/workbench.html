@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}Workbench · Fieldnotes{% endblock %}
+{% block body %}
+  {% call ui.heading('Workbench', 'Make your reasoning visible and return to it as the evidence changes.') %}
+    <a class="button primary" href="/workbench/new">New investigation</a>
+  {% endcall %}
+  <div class="desk-grid">
+    <section class="panel card-pad">
+      <div class="section-head"><h2>Investigations</h2></div>
+      {% for label in ('Open', 'Paused', 'Closed') %}
+        {% set records = investigations|selectattr('status', 'equalto', label)|list %}
+        {% if records %}<h3 class="eyebrow group-title">{{ label }}</h3>
+          {% for item in records %}
+            <article class="entry-row">
+              <div class="row-meta"><span class="record-ref">Record {{ item.id }}</span><span class="tag">{{ item.guidance }}</span>{% if item.example %}<span>Example</span>{% endif %}</div>
+              <a class="entry-link" href="/workbench/{{ item.id }}">{{ item.title }}</a>
+              {% if item.next_step %}<p class="muted evidence-preview"><strong>Next</strong> · {{ item.next_step|truncate(170) }}</p>{% elif item.problem %}<p class="muted evidence-preview">{{ item.problem|truncate(150) }}</p>{% endif %}
+            </article>
+          {% endfor %}
+        {% endif %}
+      {% endfor %}
+      {% if not investigations %}<p class="empty-line">No investigations yet.</p>{% endif %}
+    </section>
+    <div class="stack">
+      <section class="panel card-pad">
+        <div class="section-head"><h2>Fundamental questions</h2></div>
+        <dl class="note-list question-list">
+          {% for key, item in questions.items() %}<div><dt>{{ item[0] }}</dt><dd>{{ item[1] }}</dd></div>{% endfor %}
+        </dl>
+      </section>
+      <section class="panel card-pad">
+        <div class="section-head"><h2>Worked example</h2></div>
+        <p class="muted compact">Follow a fictional investigation into duplicate records after a pipeline rerun.</p>
+        <form action="/workbench/example" method="post">{{ ui.csrf_token(csrf) }}<button class="button secondary" type="submit">Open example</button></form>
+      </section>
+    </div>
+  </div>
+{% endblock %}

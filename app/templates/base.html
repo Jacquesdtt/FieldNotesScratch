@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>{% block title %}Fieldnotes{% endblock %}</title>
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  {% set navigation = [
+    ('today', '/', 'Today', '◉'), ('week', '/week', 'Week', '▦'),
+    ('workbench', '/workbench', 'Workbench', '⊞'), ('projects', '/projects', 'Projects', '◇'),
+    ('review', '/review', 'Review', '◫')
+  ] %}
+  {% set reference = [('logbook', '/logbook', 'Logbook', '▤'), ('toolkit', '/toolkit', 'Toolkit', '⌗')] %}
+  <div class="shell">
+    <aside class="sidebar">
+      <a class="brand" href="/" aria-label="Fieldnotes home">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span>Fieldnotes<span class="brand-caption">Engineering workbench</span></span>
+      </a>
+      <nav class="navigation" aria-label="Main">
+        <div class="nav-set">
+          <p class="nav-label">Workspace</p>
+          {% for key, href, label, symbol in navigation %}
+            <a href="{{ href }}" class="nav-link"{% if active == key %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">{{ symbol }}</span>{{ label }}</a>
+          {% endfor %}
+        </div>
+        <div class="nav-set">
+          <p class="nav-label">Records &amp; reference</p>
+          {% for key, href, label, symbol in reference %}
+            <a href="{{ href }}" class="nav-link"{% if active == key %} aria-current="page"{% endif %}><span class="nav-icon" aria-hidden="true">{{ symbol }}</span>{{ label }}</a>
+          {% endfor %}
+        </div>
+      </nav>
+      <div class="sidebar-foot">
+        <span class="local-status"><i></i> Local workspace</span>
+        <a href="/calendar">Calendar settings</a>
+        <details class="export-links"><summary>Export records</summary>
+          <a href="/export/md">Markdown</a>
+          <a href="/export/json">JSON</a>
+        </details>
+      </div>
+    </aside>
+    <div class="frame">
+      <header class="utility">
+        <form action="/search" role="search" class="utility-search">
+          <label class="sr" for="global-search">Search Fieldnotes</label>
+          <input id="global-search" name="q" maxlength="200" type="search" placeholder="Search Fieldnotes">
+          <button type="submit" aria-label="Search"><span class="search-icon" aria-hidden="true"></span></button>
+          <kbd aria-hidden="true">Ctrl K</kbd>
+        </form>
+        <a class="button primary utility-capture" href="/entries/new" data-global-capture><span aria-hidden="true">+</span> Capture</a>
+      </header>
+      <main id="main" class="main{% block main_class %}{% endblock %}">
+        {% if notice %}<p class="notice" role="status" data-saved="{{ 'yes' if request.query_params.get('notice') == 'saved' else 'no' }}">{{ notice }}</p>{% endif %}
+        {% block body %}{% endblock %}
+      </main>
+    </div>
+    <div class="page-ruler">
+      <div class="ruler-track">
+        <div class="ruler-scale" aria-hidden="true">
+          {% for mark in range(0, 101, 10) %}<span>{{ mark }}</span>{% endfor %}
+        </div>
+        <input class="ruler-scrubber" data-page-ruler type="range" min="0" max="100" step="any" value="0" aria-label="Page scroll position" disabled>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

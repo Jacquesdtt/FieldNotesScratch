@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}Search · Fieldnotes{% endblock %}
+{% block body %}
+  {{ ui.heading('Search Fieldnotes') }}
+  <form class="panel card-pad form-stack" method="get" action="/search">
+    {{ ui.input('q', 'Search terms', query, max=200) }}
+    <details class="disclosure"{% if filters.get('group') or filters.get('project_id') or filters.get('investigation_id') or filters.get('kind') or filters.get('start_date') or filters.get('end_date') %} open{% endif %}>
+      <summary>Filters</summary>
+      <div class="field-grid">
+        {{ ui.options('group', 'Record group', groups, filters.get('group'), 'All records') }}
+        {{ ui.options('kind', 'Entry type', kinds, filters.get('kind'), 'Any type') }}
+        {{ ui.projects_select(projects, filters.get('project_id'), 'Any project') }}
+        {{ ui.investigations_select(investigations, filters.get('investigation_id'), 'Any investigation') }}
+        {{ ui.input('start_date', 'From', filters.get('start_date'), 'date') }}
+        {{ ui.input('end_date', 'To', filters.get('end_date'), 'date') }}
+      </div>
+    </details>
+    <div class="inline-group"><button type="submit" class="button primary">Search</button>{% if searched %}<a href="/search">Clear filters</a>{% endif %}</div>
+  </form>
+  {% if searched %}<section class="panel card-pad spaced">
+    <div class="section-head"><h2>{{ total }} {{ 'result' if total == 1 else 'results' }}</h2></div>
+    {% for item in results %}
+      <article class="entry-row"><div class="row-meta"><span class="tag">{{ item.group }}</span>{% if item.date %}<time datetime="{{ item.date }}">{{ item.date.strftime('%d %b %Y') }}</time>{% endif %}</div>
+      <a class="entry-link" href="{{ item.href }}">{{ item.title }}</a>{% if item.details %}<p class="muted evidence-preview">{{ item.details|truncate(250) }}</p>{% endif %}</article>
+    {% else %}<p class="empty-line">No records match these terms and filters.</p>{% endfor %}
+  </section>{% endif %}
+  <nav class="pager" aria-label="Search pages">{% if previous %}<a href="{{ previous }}">Previous page</a>{% endif %}{% if following %}<a href="{{ following }}">Next page</a>{% endif %}</nav>
+{% endblock %}

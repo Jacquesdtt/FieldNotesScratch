@@ -1,0 +1,62 @@
+# Fieldnotes
+
+A personal engineering workbench for capturing observations, investigating problems and reviewing what you learnt. Records live in SQLite on your computer.
+
+## Run locally
+
+Run these commands from the project directory in PowerShell.
+
+```powershell
+uv sync
+uv run python -m app
+```
+
+Open [Fieldnotes](http://127.0.0.1:8767). Press **Ctrl+C** in the terminal to stop it. If the port is in use, pass `--port 8768` and use that port in your browser. The first launch creates `data/fieldnotes.sqlite3` and applies the database migrations.
+
+Start with **Quick capture**, or open the fictional pipeline investigation from **Today** or **Workbench**. Capture takes only a note. Use **Add details** to attach a project, evidence, notebook page or an investigation. Press **Ctrl+K** to search or **Ctrl+Enter** to save from a capture editor.
+
+## Instrument handbook
+
+Open **Toolkit** to browse the handbook or find a card through search. To extend the handbook, copy [The Debugger](app/techniques/debugger.md) into a new Markdown file in `app/techniques`. Give it the next unused handbook number and set the question in the opening comment to match a Toolkit filter. Link associated cards by their Markdown filenames. The `## Template` section is optional. Restart Fieldnotes to load changes.
+
+## Calendar setup
+
+Calendar is optional. Use a Google Cloud project with the Calendar API enabled, set up an OAuth consent screen and create a **Web application** OAuth client. Add the Google account you will use as a test user if the consent screen is in testing. Register `http://127.0.0.1:8767/calendar/callback` as an authorised redirect URI. Use the same scheme, host and port when opening Fieldnotes or the callback will have a different browser session. [Google OAuth setup](https://developers.google.com/identity/protocols/oauth2/web-server)
+
+Set these variables in the terminal that starts Fieldnotes. The values shown are placeholders.
+
+```powershell
+$env:FIELDNOTES_GOOGLE_CLIENT_ID = 'your-client-id'
+$env:FIELDNOTES_GOOGLE_CLIENT_SECRET = 'your-client-secret'
+uv run python -m app
+```
+
+Set `FIELDNOTES_GOOGLE_REDIRECT_URI` too if you change the port. In Fieldnotes, open **Calendar settings**, connect and select which calendars to show. Fieldnotes asks for read access to your calendar list and events. Today and Week fetch commitments after you connect. The connection and visible-calendar selection live in the server process and reset when it stops. Linking a commitment to a note saves its display title and a provider-derived identifier only. [Calendar API scopes](https://developers.google.com/workspace/calendar/api/auth)
+
+## Back up and recover
+
+Use **Export records** in Fieldnotes for readable Markdown and structured JSON. Both include saved documents, relationships, dates and edit history. The JSON is for portability. To restore the app itself, back up the SQLite file.
+
+1. Stop Fieldnotes and copy `data/fieldnotes.sqlite3` to a backup location. Drafts held by the browser are excluded, so save them first.
+2. To recover, stop the app and move the current database aside.
+3. Copy the backup to `data/fieldnotes.sqlite3` and start Fieldnotes. Open a known entry and confirm its links and evidence still work.
+
+Set `FIELDNOTES_DB` to a different path to open a separate notebook or test a backup. Paths supplied as relative are resolved from the working directory.
+
+## Data handling
+
+Fieldnotes listens on IPv4 loopback and is designed for a single trusted user on their own computer. SQLite, browser drafts and exports are readable by someone with access to those files or the browser profile. The app has no user account system or application-level encryption. Keep employer and client material within approved systems. Opening external Toolkit references or connecting Google Calendar requires network access. Saved engineering records stay local. A note's linked calendar title is part of its saved record and appears in exports.
+
+## Development
+
+```powershell
+uv run pytest
+uv run ruff check app tests migrations
+uv run ruff format --check app tests migrations
+```
+
+- [Product specification](docs/PRODUCT.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Interaction design](docs/UX_HCI.md)
+- [Design decisions](docs/DECISIONS.md)
+- [Roadmap](docs/ROADMAP.md)

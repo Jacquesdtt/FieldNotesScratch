@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}{{ project.name }} · Fieldnotes{% endblock %}
+{% block body %}
+  <a class="back-link" href="/projects">Projects</a>
+  {% call ui.heading(project.name, '', 'Example project' if project.example else project.status ~ ' project') %}
+    <a class="button secondary" href="/projects/{{ project.id }}/edit">Edit project</a>
+    <a class="button primary" href="/workbench/new?project={{ project.id }}">New investigation</a>
+  {% endcall %}
+  <div class="desk-grid">
+    <div class="stack">
+      <section class="panel card-pad">
+        <div class="section-head"><h2>Project history</h2><a href="/entries/new?project={{ project.id }}">Add entry</a></div>
+        {% for date, timestamp, kind, record in history %}
+          {% if kind == "entry" %}{{ ui.entry_row(record) }}
+          {% else %}<article class="entry-row"><div class="row-meta"><time datetime="{{ date }}">{{ date.strftime('%d %b') }}</time><span class="tag">Investigation opened</span></div><a class="entry-link" href="/workbench/{{ record.id }}">{{ record.title }}</a></article>{% endif %}
+        {% else %}<p class="empty-line">No project activity recorded.</p>{% endfor %}
+      </section>
+    </div>
+    <div class="stack">
+      <section class="panel card-pad margin-panel">
+        <div class="section-head"><h2>Project overview</h2></div>
+        {% if project.start_date or project.end_date %}<p class="row-meta">{{ project.start_date or 'Start not recorded' }} · {{ project.end_date or 'No end date' }}</p>{% endif %}
+        <dl class="note-list">
+          {% for key, label in [('purpose', 'Purpose'), ('constraints', 'Requirements and constraints'), ('responsibilities', 'My responsibilities'), ('architecture', 'Architecture and technologies'), ('references', 'References'), ('notebook', 'Paper notebook')] if project|attr(key) %}
+            <div><dt>{{ label }}</dt><dd>{{ project|attr(key) }}</dd></div>
+          {% else %}<div><dd class="empty-line">No project context recorded.</dd></div>{% endfor %}
+        </dl>
+      </section>
+      <section class="panel card-pad">
+        <div class="section-head"><h2>Investigations</h2></div>
+        {% for item in investigations %}
+          <p class="entry-row"><a href="/workbench/{{ item.id }}">{{ item.title }}</a> <span class="tag">{{ item.status }}</span></p>
+        {% else %}<p class="empty-line">No linked investigations.</p>{% endfor %}
+      </section>
+      <section class="panel card-pad">
+        <div class="section-head"><h2>Retrospectives</h2><a href="/review/new?kind=Project%20retrospective&amp;project_id={{ project.id }}">New</a></div>
+        {% for item in retrospectives %}<p class="entry-row"><a href="/review/{{ item.id }}">{{ item.title }}</a></p>
+        {% else %}<p class="empty-line">No retrospectives recorded.</p>{% endfor %}
+      </section>
+    </div>
+  </div>
+{% endblock %}

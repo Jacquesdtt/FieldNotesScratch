@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}{{ 'Edit entry' if entry else 'New entry' }} · Fieldnotes{% endblock %}
+{% block body %}
+  <a class="back-link" href="{{ '/entries/' ~ entry.id if entry else '/logbook' }}">{{ 'Back to entry' if entry else 'Logbook' }}</a>
+  {{ ui.heading('Edit entry' if entry else ('Revise understanding' if previous else 'New entry')) }}
+  <form method="post" class="panel card-pad form-stack editor" data-draft="{{ draft_key }}" data-associations>
+    {{ ui.csrf_token(csrf) }}
+    {% if source %}<p class="helper">Template from <a href="/toolkit/{{ source.slug }}">{{ source.title }}</a></p>{% endif %}
+    {% if previous %}<p class="helper">Earlier record <a href="/entries/{{ previous.id }}">#{{ previous.id }}</a></p><input type="hidden" name="supersedes_id" value="{{ previous.id }}">{% endif %}
+    {% if values.get('event_key') %}<p class="helper">Calendar commitment · {{ values.event_title }}</p>{% if entry %}<label class="check"><input type="checkbox" name="unlink_event" value="yes"> Remove calendar link</label>{% else %}<input type="hidden" name="event_key" value="{{ values.event_key }}"><input type="hidden" name="event_title" value="{{ values.event_title }}">{% endif %}{% endif %}
+    {{ ui.area('content', 'Entry', values.get('content'), 7, 'What did you notice?', true) }}
+    <div class="field-grid">
+      {{ ui.input('activity_date', 'Activity date', values.get('activity_date'), 'date') }}
+      {{ ui.options('kind', 'Entry type', kinds, values.get('kind'), 'Unclassified') }}
+      {{ ui.projects_select(projects, values.get('project_id')) }}
+      {{ ui.investigations_select(investigations, values.get('investigation_id')) }}
+      <label class="field"><span>Fundamental question</span>
+        <select name="question"><option value="">No question</option>{% for question, item in questions.items() %}<option value="{{ question }}"{% if question == values.get('question') %} selected{% endif %}>{{ item[0] }}</option>{% endfor %}</select>
+      </label>
+      {{ ui.options('stage', 'Workflow stage', stages, values.get('stage'), 'No stage') }}
+    </div>
+    <p class="helper" data-association-note>Entries inherit the project of their investigation.</p>
+    {{ ui.area('evidence', 'Evidence and references', values.get('evidence'), 3) }}
+    {{ ui.input('notebook', 'Paper notebook and page', values.get('notebook'), max=250) }}
+    <div class="capture-actions"><div class="inline-group"><button type="submit" class="button primary">Save entry</button><a href="{{ '/entries/' ~ entry.id if entry else '/logbook' }}">Cancel</a></div><span class="draft-status" aria-live="polite"></span></div>
+  </form>
+{% endblock %}

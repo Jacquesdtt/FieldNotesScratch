@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}Today · Fieldnotes{% endblock %}
+{% block body %}
+  <header class="today-header">
+    <div><p class="eyebrow">Daily log</p><h1>Today</h1></div>
+    <div class="date-block"><strong>{{ today.strftime('%d') }}</strong><div><span>{{ today.strftime('%A') }}</span><time datetime="{{ today }}">{{ today.strftime('%B %Y') }}</time></div></div>
+  </header>
+  <div class="desk-grid">
+    <div class="stack">
+      <section class="panel capture-panel" aria-labelledby="capture-title">
+        <div class="section-head"><h2 id="capture-title">Quick capture</h2><span class="key-hint"><kbd>Ctrl</kbd> <kbd>↵</kbd> to save</span></div>
+        <form method="post" action="/entries/new" data-draft="capture-today">
+          {{ ui.csrf_token(csrf) }}
+          <input type="hidden" name="origin" value="today">
+          <label class="sr" for="quick-note">What did you notice?</label>
+          <textarea id="quick-note" class="dotted" name="content" rows="4" maxlength="16000" placeholder="What did you notice?" required></textarea>
+          <div class="capture-actions">
+            <div class="inline-group"><button type="submit" class="button primary">Save to logbook</button><a href="/entries/new?draft=quick">Add details</a></div>
+            <span class="draft-status" aria-live="polite"></span>
+          </div>
+        </form>
+      </section>
+      <section class="panel card-pad">
+        <div class="section-head"><h2>Today’s logbook</h2><a href="/logbook">View logbook</a></div>
+        {% for entry in entries %}{{ ui.entry_row(entry, true) }}{% else %}
+          <p class="empty-line">No entries for today.</p>
+        {% endfor %}
+      </section>
+      <section class="panel card-pad">
+        <div class="section-head"><h2>Daily intentions</h2></div>
+        <form class="form-stack compact" method="post" action="/day">
+          {{ ui.csrf_token(csrf) }}
+          {{ ui.area('intentions', 'What deserves your attention today?', daily.intentions if daily else '', 2) }}
+          <div><button class="button secondary" type="submit">Save intentions</button></div>
+        </form>
+      </section>
+    </div>
+    <div class="stack today-aside">
+      <section class="workbench-card">
+        <div class="instrument-diagram" aria-hidden="true"><span></span><span></span><span></span><i></i></div>
+        <h2>Workbench</h2>
+        <p>Investigate a problem, test your assumptions and keep the evidence together.</p>
+        <a class="button secondary" href="/workbench">Open Workbench</a>
+      </section>
+      <section class="panel card-pad">
+        <div class="section-head"><h2>Active investigations</h2><a href="/workbench/new">New</a></div>
+        {% for record in investigations %}
+          <article class="entry-row">
+            <a class="entry-link" href="/workbench/{{ record.id }}">{{ record.title }}</a>
+            {% if record.example %}<span class="tag">Example</span>{% endif %}
+            {% if record.next_step %}<p class="muted evidence-preview"><strong>Next</strong> · {{ record.next_step | truncate(140) }}</p>{% endif %}
+          </article>
+        {% else %}
+          <p class="empty-line">No open investigations.</p>
+          <form action="/workbench/example" method="post">
+            {{ ui.csrf_token(csrf) }}
+            <button class="text-button" type="submit">Open a worked example</button>
+          </form>
+        {% endfor %}
+      </section>
+      {{ ui.calendar_panel(today, today, calendar_connected) }}
+      <section class="panel card-pad">
+        <div class="section-head"><h2>This week’s intentions</h2><a href="/week">View week</a></div>
+        {% if week and week.intentions.values()|select|list %}
+          <dl class="note-list">{% for key, label in intention_labels.items() if week.intentions.get(key) %}
+            <div><dt>{{ label }}</dt><dd>{{ week.intentions[key] }}</dd></div>
+          {% endfor %}</dl>
+        {% else %}<p class="empty-line">No intentions recorded this week.</p>{% endif %}
+      </section>
+    </div>
+  </div>
+{% endblock %}

@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}{{ record.title }} · Fieldnotes{% endblock %}
+{% block body %}
+  <div class="breadcrumb"><a href="/workbench">Workbench</a>{% if project %}<span aria-hidden="true">/</span><a href="/projects/{{ project.id }}">{{ project.name }}</a>{% endif %}</div>
+  {% call ui.heading(record.title, record.problem, 'Worked example' if record.example else 'Record of investigation') %}
+    <a class="button secondary" href="/workbench/{{ record.id }}/edit">Edit context</a>
+    <form method="post" action="/workbench/{{ record.id }}/settings">
+      {{ ui.csrf_token(csrf) }}<input type="hidden" name="question" value="{{ selected }}">
+      <button class="button secondary" type="submit" name="status" value="{{ 'Open' if record.status == 'Closed' else 'Closed' }}">{{ 'Reopen' if record.status == 'Closed' else 'Close investigation' }}</button>
+    </form>
+  {% endcall %}
+  <div class="workbench-top">
+    <div class="row-meta"><span class="record-ref">Record {{ record.id }}</span><span class="tag">{{ record.status }}</span><span>Opened {{ record.created_at|local_time('%d %b %Y') }}</span></div>
+    <form method="post" action="/workbench/{{ record.id }}/settings" class="guidance-form">
+      {{ ui.csrf_token(csrf) }}<input type="hidden" name="question" value="{{ selected }}">
+      {{ ui.options('guidance', 'Guidance', modes, record.guidance) }}
+      <button class="button secondary" type="submit">Apply</button>
+    </form>
+  </div>
+  <div class="desk-grid investigation-grid">
+    <div class="stack">
+      <section class="panel card-pad reasoning">
+        <div class="section-head"><h2>Reasoning</h2></div>
+        {% if record.guidance == 'Independent' %}
+          <details class="disclosure"><summary>Five engineering questions</summary>
+        {% endif %}
+        <nav class="tabs" aria-label="Fundamental questions">
+          {% for key, item in questions.items() %}<a href="?question={{ key }}"{% if key == selected %} aria-current="page"{% endif %}>{{ item[0] }}</a>{% endfor %}
+        </nav>
+        <h3 class="fundamental-question">{{ prompt[1] }}</h3>
+        {% if record.guidance == 'Guided' %}
+          <ul class="prompt-list">{% for question in prompt[2] %}<li>{{ question }}</li>{% endfor %}</ul>
+          <details class="disclosure worked"><summary>Worked example</summary><p>{{ prompt[3] }}</p></details>
+        {% endif %}
+        {% if record.guidance == 'Independent' %}</details>{% endif %}
+        {% set draft_key = 'investigation-' ~ record.id ~ '-' ~ selected %}
+        <form method="post" action="/entries/new" class="form-stack" data-draft="{{ draft_key }}">
+          {{ ui.csrf_token(csrf) }}
+          <input type="hidden" name="origin" value="workbench">
+          <input type="hidden" name="investigation_id" value="{{ record.id }}">
+          {% if record.guidance != 'Independent' %}<input type="hidden" name="question" value="{{ selected }}">{% endif %}
+          {{ ui.area('content', 'Investigation note', '', 4, 'Record a thought, observation or piece of evidence.', true) }}
+          <details class="disclosure"><summary>Classification and evidence</summary>
+            <div class="form-stack">
+              <div class="field-grid">
+                {{ ui.options('kind', 'Entry type', kinds, '', 'Unclassified') }}
+                {{ ui.options('stage', 'Workflow stage', stages, '', 'No stage') }}
+                {% if record.guidance == 'Independent' %}
+                  <label class="field"><span>Fundamental question</span><select name="question"><option value="">No question</option>{% for key, item in questions.items() %}<option value="{{ key }}">{{ item[0] }}</option>{% endfor %}</select></label>
+                {% endif %}
+              </div>
+              {{ ui.area('evidence', 'Evidence and references', '', 2) }}
+            </div>
+          </details>
+          <div class="capture-actions"><button type="submit" class="button primary">Add to timeline</button><span class="draft-status" aria-live="polite"></span></div>
+        </form>
+      </section>
+      <section class="panel card-pad">
+        <div class="section-head"><h2>Investigation timeline</h2><a href="/entries/new?investigation={{ record.id }}&amp;question={{ selected }}">Detailed entry</a></div>
+        {% for entry in entries %}{{ ui.entry_row(entry) }}{% else %}<p class="empty-line">No evidence or observations recorded.</p>{% endfor %}
+      </section>
+    </div>
+    <div class="stack">
+      <section class="panel card-pad margin-panel">
+        <div class="section-head"><h2>Working context</h2></div>
+        <dl class="note-list">
+          {% for key, label in [('next_step', 'Next step'), ('understanding', 'Current understanding'), ('questions', 'Remaining questions'), ('references', 'References'), ('notebook', 'Paper notebook')] if record|attr(key) %}
+            <div><dt>{{ label }}</dt><dd>{{ record|attr(key) }}</dd></div>
+          {% else %}<div><dd class="empty-line">Add your current understanding, open questions and next step as they emerge.</dd></div>{% endfor %}
+        </dl>
+      </section>
+      <section class="panel card-pad">
+        {% if record.guidance == 'Independent' %}<details class="disclosure"><summary>Engineering references</summary>{% endif %}
+        {% if record.guidance == 'Guided' %}<div class="section-head"><h2>Suggested techniques</h2><a href="/toolkit">Toolkit</a></div>
+        {% else %}<div class="section-head"><h2>Reference</h2><a href="/toolkit">Toolkit</a></div>{% endif %}
+        {% if record.guidance == 'Guided' %}<ul class="clean-list">{% for technique in suggestions %}<li><a href="/toolkit/{{ technique.slug }}?investigation={{ record.id }}">{{ technique.title }}</a></li>{% endfor %}</ul>{% endif %}
+        <details class="disclosure"{% if record.guidance == 'Structured' %} open{% endif %}><summary>Engineering workflow</summary><ol class="sequence">{% for stage in stages %}<li>{{ stage }}</li>{% endfor %}</ol></details>
+        <details class="disclosure"><summary>Feedback loop</summary><p class="muted">Predict → Observe → Compare → Verify → Review</p></details>
+        {% if record.guidance == 'Independent' %}</details>{% endif %}
+      </section>
+    </div>
+  </div>
+{% endblock %}

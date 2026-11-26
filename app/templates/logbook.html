@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}Logbook · Fieldnotes{% endblock %}
+{% block body %}
+  {% call ui.heading('Logbook', 'The chronological record of your engineering work.', 'Engineering records') %}
+    <a class="button secondary" href="/search?group=Entries">Search entries</a>
+    <a class="button primary" href="/entries/new">New entry</a>
+  {% endcall %}
+  <section class="panel card-pad">
+    {% for entry in entries %}{{ ui.entry_row(entry) }}{% else %}<p class="empty-line">No logbook entries.</p>{% endfor %}
+  </section>
+  <nav class="pager" aria-label="Logbook pages">
+    {% if offset %}<a href="/logbook?offset={{ [0, offset - 50]|max }}{% if before %}&amp;before={{ before }}{% endif %}">Newer entries</a>{% endif %}
+    {% if more %}<a href="/logbook?offset={{ offset + 50 }}{% if before %}&amp;before={{ before }}{% endif %}">Older entries</a>{% endif %}
+  </nav>
+{% endblock %}

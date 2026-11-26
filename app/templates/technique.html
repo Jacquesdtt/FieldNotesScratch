@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}{{ technique.title }} · Fieldnotes{% endblock %}
+{% block body %}
+  <div class="breadcrumb"><a href="/toolkit">Toolkit</a>{% if investigation %}<span aria-hidden="true">/</span><a href="/workbench/{{ investigation.id }}">{{ investigation.title }}</a>{% endif %}</div>
+  {% if technique.template %}
+    {% call ui.heading(technique.title, '', technique.reference) %}
+      <a class="button primary" href="/entries/new?technique={{ technique.slug }}&amp;question={{ technique.question|lower }}{% if investigation %}&amp;investigation={{ investigation.id }}{% endif %}">Use template</a>
+    {% endcall %}
+  {% else %}
+    {{ ui.heading(technique.title, '', technique.reference) }}
+  {% endif %}
+  <article class="panel card-pad prose editor instrument-card">{{ technique.html|safe }}</article>
+{% endblock %}

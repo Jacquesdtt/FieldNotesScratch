@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}{{ 'Edit project' if project else 'New project' }} · Fieldnotes{% endblock %}
+{% block body %}
+  {{ ui.heading('Edit project' if project else 'New project') }}
+  <form method="post" class="panel card-pad form-stack editor">
+    {{ ui.csrf_token(csrf) }}
+    {{ ui.input('name', 'Project name', project.name if project else '', required=true) }}
+    <div class="field-grid">
+      {{ ui.options('status', 'Status', ('Active', 'Paused', 'Completed', 'Archived'), project.status if project else 'Active') }}
+      {{ ui.input('notebook', 'Paper notebook and page', project.notebook if project else '', max=250) }}
+      {{ ui.input('start_date', 'Start date', project.start_date if project else '', 'date') }}
+      {{ ui.input('end_date', 'End date', project.end_date if project else '', 'date') }}
+    </div>
+    {% for key, label in [('purpose', 'Purpose and business context'), ('constraints', 'Requirements and constraints'), ('responsibilities', 'My responsibilities'), ('architecture', 'Architecture and technologies'), ('references', 'References and links')] %}
+      {{ ui.area(key, label, project|attr(key) if project else '') }}
+    {% endfor %}
+    <div class="inline-group">
+      <button type="submit" class="button primary">Save project</button>
+      <a href="{{ '/projects/' ~ project.id if project else '/projects' }}">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

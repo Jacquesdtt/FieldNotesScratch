@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}Calendar · Fieldnotes{% endblock %}
+{% block body %}
+  {{ ui.heading('Calendar', 'View your Google Calendar commitments in Today and Week.', 'Read-only integration') }}
+  <section class="panel card-pad editor">
+    <div class="section-head"><h2>Google Calendar</h2><span class="tag">{{ 'Connected' if calendar_connected else 'Disconnected' }}</span></div>
+    {% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+    {% if not configured %}<p class="muted">Google Calendar needs an OAuth client configured locally. Follow the Calendar setup section in the project README.</p>
+      <p class="helper">Redirect address <code>{{ redirect_uri }}</code></p>
+    {% endif %}
+    {% if configured %}
+      {% if calendar_connected %}
+        {% if calendars %}
+          <form method="post" action="/calendar/visibility" class="form-stack">
+            {{ ui.csrf_token(csrf) }}
+            <fieldset class="evidence-choices"><legend>Visible calendars</legend>
+              {% for item in calendars %}<label class="check"><input type="checkbox" name="calendars" value="{{ item.id }}"{% if (visible is none and (item.primary or (not calendars|selectattr('primary', 'defined')|selectattr('primary')|list and loop.first))) or (visible is not none and item.id in visible) %} checked{% endif %}> {{ item.summaryOverride or item.summary or 'Unnamed calendar' }}</label>{% endfor %}
+            </fieldset>
+            <div><button type="submit" class="button primary">Save visible calendars</button></div>
+          </form>
+        {% elif not error %}<p class="empty-line">No readable calendars were returned.</p>{% endif %}
+        <div class="inline-group spaced">
+          <form method="post" action="/calendar/connect">{{ ui.csrf_token(csrf) }}<button class="button secondary" type="submit">Reconnect</button></form>
+          <form method="post" action="/calendar/disconnect">{{ ui.csrf_token(csrf) }}<button class="button secondary" type="submit">Disconnect</button></form>
+        </div>
+      {% else %}
+        <form method="post" action="/calendar/connect">{{ ui.csrf_token(csrf) }}<button class="button primary" type="submit">Connect Google Calendar</button></form>
+      {% endif %}
+    {% endif %}
+    <p class="muted compact spaced">Fieldnotes reads your calendar list and selected commitments after you connect. The connection lasts until the local server stops.</p>
+  </section>
+{% endblock %}

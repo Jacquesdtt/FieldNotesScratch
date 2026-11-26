@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}{{ 'Edit review' if record else 'New review' }} · Fieldnotes{% endblock %}
+{% block body %}
+  <a class="back-link" href="/review">Review</a>
+  {{ ui.heading('Edit review' if record else 'New review', 'Link your claims and reflections to the notes that support them.') }}
+  <form method="post" action="{{ '/review/' ~ record.id ~ '/edit' if record else '/review/new' }}" class="panel card-pad form-stack editor" data-review-form>
+    {{ ui.csrf_token(csrf) }}
+    {{ ui.input('title', 'Title', values.title, required=true) }}
+    <div class="field-grid">
+      {{ ui.options('kind', 'Review type', review_kinds, values.kind) }}
+      {{ ui.projects_select(projects, values.project_id) }}
+      {{ ui.input('start_date', 'From', values.start_date, 'date') }}
+      {{ ui.input('end_date', 'To', values.end_date, 'date') }}
+    </div>
+    {{ ui.area('notes', 'Review notes', content.get('notes'), 6) }}
+    <div class="form-stack" data-retrospective{% if values.kind != 'Project retrospective' %} hidden{% endif %}>
+      {% for key, label in retrospective.items() %}{{ ui.area(key, label, content.get(key), 2) }}{% endfor %}
+    </div>
+    <fieldset class="evidence-choices">
+      <legend>Link original records</legend>
+      {% if evidence %}
+        <label class="field" data-evidence-filter hidden><span>Filter the listed records</span><input type="search" placeholder="Search the listed evidence"></label>
+        <div class="check-list">
+          {% for item in evidence %}<label class="check" data-evidence><input type="checkbox" name="evidence" value="{{ item.id }}"{% if item.id in included %} checked{% endif %}> <span><strong>{{ item.kind or 'Entry' }} · {{ item.activity_date.strftime('%d %b %Y') }}</strong><br>{{ item.content|truncate(160) }} <a href="/entries/{{ item.id }}" target="_blank" rel="noopener">View source</a></span></label>{% endfor %}
+        </div>
+      {% else %}<p class="empty-line">No eligible source records in this selection.</p>{% endif %}
+      <p class="helper">Includes up to 80 recent records in the selected date range and project. To start with an older source, open the logbook entry and choose “Use in a review”.</p>
+    </fieldset>
+    <div class="inline-group"><button type="submit" class="button primary">Save review</button><a href="{{ '/review/' ~ record.id if record else '/review' }}">Cancel</a></div>
+  </form>
+{% endblock %}

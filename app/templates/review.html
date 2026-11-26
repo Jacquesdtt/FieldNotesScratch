@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}Review · Fieldnotes{% endblock %}
+{% block body %}
+  {% call ui.heading('Review', 'Revisit what you learned and prepare for conversations with the original evidence.', 'Professional development') %}
+    <a href="/week#reflection" class="button secondary">Weekly reflection</a>
+    <a href="/review/new" class="button primary">New review</a>
+  {% endcall %}
+  <form class="panel card-pad form-stack" method="get" action="/review">
+    <div class="filter-grid">
+      {{ ui.projects_select(projects, filters.get('project_id'), 'Any project') }}
+      {{ ui.input('start_date', 'From', start, 'date') }}
+      {{ ui.input('end_date', 'To', end, 'date') }}
+      {{ ui.options('kind', 'Evidence type', kinds, filters.get('kind'), 'Any type') }}
+    </div>
+    <div class="inline-group"><button class="button secondary" type="submit">Filter records</button>{% if filters %}<a href="/review">Clear</a>{% endif %}</div>
+  </form>
+  <div class="desk-grid spaced">
+    <section class="panel card-pad">
+      <div class="section-head"><h2>Evidence from the logbook</h2><a href="/search?group=Entries{% if project %}&amp;project_id={{ project.id }}{% endif %}{% if start %}&amp;start_date={{ start }}{% endif %}{% if end %}&amp;end_date={{ end }}{% endif %}{% if filters.get('kind') %}&amp;kind={{ filters.get('kind')|urlencode }}{% endif %}">Search logbook</a></div>
+      {% for item in candidates %}{{ ui.entry_row(item) }}{% else %}<p class="empty-line">No evidence matches this selection.</p>{% endfor %}
+    </section>
+    <div class="stack">
+      <section class="panel card-pad">
+        <div class="section-head"><h2>Saved reviews</h2></div>
+        {% for item in reviews %}<article class="entry-row"><div class="row-meta"><span class="tag">{{ item.kind }}</span></div><a class="entry-link" href="/review/{{ item.id }}">{{ item.title }}</a></article>
+        {% else %}<p class="empty-line">No reviews in this view.</p>{% endfor %}
+      </section>
+      <section class="panel card-pad">
+        <div class="section-head"><h2>Start a review</h2></div>
+        <ul class="clean-list">
+          {% for kind in review_kinds %}<li><a href="/review/new?kind={{ kind|urlencode }}{% if project %}&amp;project_id={{ project.id }}{% endif %}{% if start %}&amp;start_date={{ start }}{% endif %}{% if end %}&amp;end_date={{ end }}{% endif %}">{{ kind }}</a></li>{% endfor %}
+        </ul>
+      </section>
+    </div>
+  </div>
+{% endblock %}

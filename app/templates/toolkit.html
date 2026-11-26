@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}Toolkit · Fieldnotes{% endblock %}
+{% block body %}
+  {{ ui.heading('Instrument handbook') }}
+  <nav class="tabs toolkit-tabs" aria-label="Toolkit questions">
+    <a href="/toolkit"{% if not selected %} aria-current="page"{% endif %}>All cards</a>
+    {% for group in groups %}<a href="/toolkit?question={{ group }}"{% if selected == group %} aria-current="page"{% endif %}>{{ group }}</a>{% endfor %}
+  </nav>
+  <div class="card-grid">
+    {% for technique in techniques if not selected or technique.question == selected %}
+      <article class="panel card-pad item-card">
+        <p class="eyebrow">{{ technique.question }}</p>
+        <h2><a href="/toolkit/{{ technique.slug }}">{{ technique.title }}</a></h2><p class="muted">{{ technique.summary }}</p>
+      </article>
+    {% endfor %}
+  </div>
+  <section class="panel card-pad framework-panel">
+    <div class="section-head"><h2>Engineering frameworks</h2></div>
+    <details class="disclosure"><summary>Five fundamental questions</summary><dl class="note-list">
+      {% for key, item in questions.items() %}<div><dt>{{ item[0] }}</dt><dd>{{ item[1] }}</dd></div>{% endfor %}
+    </dl></details>
+    <details class="disclosure"><summary>Engineering workflow</summary><p>{{ stages|join(' → ') }}</p><p>Revisit any stage as your understanding changes. Consider failure throughout.</p></details>
+    <details class="disclosure"><summary>Engineering feedback loop</summary><p>Predict → Observe → Compare → Verify → Review</p><p>Make a prediction before running code. Compare it with what happens and use the evidence to revise your understanding.</p></details>
+    <details class="disclosure"><summary>Professional development cycle</summary><p>Intend → Experience → Capture → Reflect → Remember</p><p>Set an intention, capture experience as it happens and consolidate what you learned with linked evidence.</p></details>
+  </section>
+{% endblock %}

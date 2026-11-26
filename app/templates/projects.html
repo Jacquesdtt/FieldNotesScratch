@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}Projects · Fieldnotes{% endblock %}
+{% block body %}
+  {% call ui.heading('Projects', 'Keep the context, decisions and evidence behind your engineering work.') %}
+    <a class="button primary" href="/projects/new">New project</a>
+  {% endcall %}
+  <div class="card-grid">
+    {% for project in projects %}
+      <article class="panel card-pad item-card">
+        <div class="row-meta"><span class="tag">{{ project.status }}</span>{% if project.example %}<span>Example</span>{% endif %}</div>
+        <h2><a href="/projects/{{ project.id }}">{{ project.name }}</a></h2>
+        {% if project.purpose %}<p class="muted">{{ project.purpose | truncate(200) }}</p>{% endif %}
+      </article>
+    {% else %}
+      <section class="panel card-pad"><h2>No projects yet</h2><p class="muted">Add a project when several notes or investigations share the same context.</p></section>
+    {% endfor %}
+  </div>
+{% endblock %}

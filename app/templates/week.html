@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}Week · Fieldnotes{% endblock %}
+{% block body %}
+  {% call ui.heading('Week', start.strftime('%d %b') ~ ' – ' ~ end.strftime('%d %b %Y'), 'Planning & reflection') %}
+    <a class="button secondary" href="/week?day={{ previous }}">Previous week</a><a class="button secondary" href="/week?day={{ following }}">Next week</a>
+  {% endcall %}
+  <div class="desk-grid">
+    <div class="stack">
+      {% for name, title, prompts in [('intentions', 'Weekly intentions', intentions), ('reflection', 'Weekly reflection', reflection)] %}
+      <section id="{{ name }}" class="panel card-pad">
+        <div class="section-head"><h2>{{ title }}</h2></div>
+        <form class="form-stack" action="/week/{{ start }}/{{ name }}" method="post">
+          {{ ui.csrf_token(csrf) }}
+          {% set values = record|attr(name) if record else {} %}
+          {% for key, label in prompts.items() %}
+            {{ ui.area(key, label, values.get(key), 2) }}
+          {% endfor %}
+          <div><button class="button primary" type="submit">Save {{ name }}</button></div>
+        </form>
+      </section>
+      {% endfor %}
+    </div>
+    <div class="stack">
+      {{ ui.calendar_panel(start, end, calendar_connected) }}
+      <section class="panel card-pad">
+        <div class="section-head"><h2>Active projects</h2><a href="/projects">View projects</a></div>
+        {% for project in projects %}
+          <p class="entry-row"><a href="/projects/{{ project.id }}">{{ project.name }}</a>{% if project.example %} <span class="tag">Example</span>{% endif %}</p>
+        {% else %}<p class="empty-line">No active projects.</p>{% endfor %}
+      </section>
+      <section class="panel card-pad">
+        <div class="section-head"><h2>Investigations</h2><a href="/workbench">Workbench</a></div>
+        {% for item in investigations %}
+          <p class="entry-row"><a href="/workbench/{{ item.id }}">{{ item.title }}</a>{% if item.example %} <span class="tag">Example</span>{% endif %}</p>
+        {% else %}<p class="empty-line">No investigations updated this week.</p>{% endfor %}
+      </section>
+      <section class="panel card-pad">
+        <div class="section-head"><h2>Weekly logbook</h2></div>
+        {% for entry in entries %}{{ ui.entry_row(entry, true) }}{% else %}<p class="empty-line">No entries for this week.</p>{% endfor %}
+      </section>
+    </div>
+  </div>
+{% endblock %}

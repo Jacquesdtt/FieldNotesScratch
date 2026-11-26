@@ -1,0 +1,337 @@
+from datetime import date, timedelta
+from re import findall
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import inspect
+
+from app.domain import monday, today
+from app.main import create_app
+
+
+def client_for(path):
+    return TestClient(create_app(path), base_url="http://127.0.0.1:8767")
+
+
+@pytest.fixture
+def client(tmp_path):
+    with client_for(tmp_path / "fieldnotes.sqlite3") as session:
+        session.get("/")
+        yield session
+
+
+def post(client, path, **fields):
+    return client.post(
+        path, data={"csrf": client.cookies["fieldnotes_csrf"], **fields}, follow_redirects=False
+    )
+
+
+def created_id(response):
+    assert response.status_code == 303, response.text
+    return int(response.headers["location"].split("?")[0].rsplit("/", 1)[1])
+
+
+def export(client):
+    return client.get("/export/json").json()
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/",
+        "/week",
+        "/projects",
+        "/projects/new",
+        "/workbench",
+        "/workbench/new",
+        "/logbook",
+        "/entries/new",
+        "/toolkit",
+        "/toolkit/verification",
+        "/review",
+        "/review/new",
+        "/search",
+        "/calendar",
+        "/export/json",
+        "/export/md",
+    ],
+)
+def test_primary_routes_render(client, path):
+    response = client.get(path)
+    assert response.is_success
+    assert response.headers["Cache-Control"] == "no-store"
+
+
+def test_quick_capture_persists_across_app_restart(tmp_path):
+    path = tmp_path / "notebook.sqlite3"
+    with client_for(path) as client:
+        home = client.get("/")
+        assert "No entries for today" in home.text
+        response = post(
+            client, "/entries/new", origin="today", content="A rerun changed the row count."
+        )
+        assert response.headers["location"] == "/?notice=saved"
+        item = export(client)["entries"][0]
+        assert item["project_id"] is None and item["investigation_id"] is None
+        assert item["kind"] == "" and item["activity_date"] == today().isoformat()
+        assert item["created_at"].endswith("+00:00")
+        assert "alembic_version" in inspect(client.app.state.engine).get_table_names()
+    with client_for(path) as client:
+        assert "A rerun changed the row count." in client.get("/").text
+        assert export(client)["entries"] == [item]
+
+
+def test_associations_and_investigation_evidence(client):
+    project = created_id(post(client, "/projects/new", name="Transactions"))
+    second = created_id(post(client, "/projects/new", name="Moving pipeline"))
+    start = created_id(
+        post(
+            client,
+            "/workbench/new",
+            title="Investigate retries",
+            project_id=project,
+            understanding="The target may append on every retry.",
+            next_step="Check the merge.",
+        )
+    )
+    original = created_id(
+        post(
+            client,
+            "/entries/new",
+            content="Duplicate identifiers in source",
+            kind="Hypothesis",
+            investigation_id=start,
+            project_id=project,
+            stage="Understand",
+            question="understand",
+        )
+    )
+    followup = created_id(
+        post(
+            client,
+            "/entries/new",
+            content="Identifiers were unique",
+            kind="Verification",
+            investigation_id=start,
+            supersedes_id=original,
+            stage="Verify",
+            question="verify",
+            evidence="Checked 12 distinct keys in fixture.",
+            notebook="Notebook A, p. 24",
+        )
+    )
+    bad = post(client, "/entries/new", content="wrong", investigation_id=start, project_id=second)
+    assert bad.status_code == 422
+    assert "Identifiers were unique" in client.get(f"/projects/{project}").text
+    assert "Identifiers were unique" in client.get(f"/workbench/{start}").text
+    assert "Duplicate identifiers in source" in client.get(f"/entries/{original}").text
+    assert f"Earlier record #{original}" in client.get(f"/entries/{followup}").text
+    assert (
+        post(
+            client, f"/workbench/{start}/edit", title="Investigate retries", project_id=second
+        ).status_code
+        == 303
+    )
+    assert "Identifiers were unique" in client.get(f"/projects/{second}").text
+    assert "Identifiers were unique" not in client.get(f"/projects/{project}").text
+
+    assert (
+        post(
+            client,
+            f"/entries/{followup}/edit",
+            content="Identifiers were unique across all files",
+            investigation_id=start,
+            supersedes_id=original,
+            evidence="Checked 12 distinct keys in fixture.",
+        ).status_code
+        == 303
+    )
+    previous = export(client)["entry_revisions"][0]["previous"]
+    assert previous["content"] == "Identifiers were unique"
+    assert previous["supersedes_id"] == original
+    assert "Edit history" in client.get(f"/entries/{followup}").text
+
+
+@pytest.mark.parametrize("mode", ["Guided", "Structured", "Independent"])
+def test_workbench_guidance_and_reopening(client, mode):
+    identifier = created_id(
+        post(client, "/workbench/new", title="Intermittent step", guidance=mode)
+    )
+    verify = client.get(f"/workbench/{identifier}?question=verify")
+    assert "How do we know it works?" in verify.text
+    assert ("What did I actually observe?" in verify.text) == (mode == "Guided")
+    assert ("Five engineering questions</summary>" in verify.text) == (mode == "Independent")
+    assert (
+        post(
+            client, f"/workbench/{identifier}/settings", status="Closed", question="verify"
+        ).status_code
+        == 303
+    )
+    assert "Reopen" in client.get(f"/workbench/{identifier}").text
+    assert (
+        post(
+            client, f"/workbench/{identifier}/settings", status="Open", guidance="Independent"
+        ).status_code
+        == 303
+    )
+    assert export(client)["investigations"][0]["status"] == "Open"
+
+
+def test_week_sections_and_london_day_boundary(client):
+    selected = date(2026, 3, 29)
+    previous = monday(selected)
+    following = previous + timedelta(days=7)
+    assert previous == date(2026, 3, 23)
+    assert client.app.state.to_london_date("2026-03-29T23:15:00+00:00") == following
+    assert client.app.state.to_london_date("2026-10-24T23:15:00+00:00") == date(2026, 10, 25)
+    post(client, f"/week/{previous}/intentions", focus="Understand late records")
+    post(client, f"/week/{previous}/reflection", learn="Retries and replays need separate tests.")
+    post(client, f"/week/{previous}/intentions", focus="Revise my intention")
+    post(client, "/day", intentions="Improve the fixture")
+    post(client, "/entries/new", content="Sunday verification", activity_date=selected)
+    post(client, "/entries/new", content="Monday verification", activity_date=following)
+    result = client.get(f"/week?day={selected}").text
+    assert "Revise my intention" in result
+    assert "Retries and replays need separate tests." in result
+    assert "Sunday verification" in result and "Monday verification" not in result
+    assert "Improve the fixture" in client.get("/").text
+    assert len(export(client)["weeks"]) == 1
+
+
+def test_search_and_portable_exports(client):
+    project = created_id(
+        post(client, "/projects/new", name="Méridian ledger", purpose="Reconciling batches")
+    )
+    item = created_id(
+        post(
+            client,
+            "/entries/new",
+            content="Rerun key set matches",
+            kind="Verification",
+            project_id=project,
+            evidence="SELECT COUNT(*) from fixture",
+            activity_date="2025-11-02",
+        )
+    )
+    match = client.get(
+        "/search",
+        params={
+            "q": "key SELECT",
+            "kind": "Verification",
+            "group": "Entries",
+            "project_id": project,
+            "start_date": "2025-11-02",
+            "end_date": "2025-11-02",
+        },
+    )
+    assert f"/entries/{item}" in match.text
+    not_in_date = client.get("/search?q=rerun&start_date=2025-11-03")
+    assert "0 results" in not_in_date.text
+    assert "Méridian ledger" in client.get("/search?q=MÉRIDIAN").text
+    assert "Architecture decision record" in client.get("/search?q=architecture&group=Toolkit").text
+    result = client.get("/export/md")
+    assert result.headers["content-type"].startswith("text/markdown")
+    assert result.headers["content-disposition"] == 'attachment; filename="fieldnotes.md"'
+    assert "[1](#project-1)" in result.text and "2025-11-02" in result.text
+    assert export(client)["entries"][0]["evidence"] == "SELECT COUNT(*) from fixture"
+
+
+def test_review_points_to_real_evidence_and_excludes_examples(client):
+    example = post(client, "/workbench/example")
+    assert example.status_code == 303
+    assert post(client, "/workbench/example").headers["location"] == example.headers["location"]
+    example_entry = export(client)["entries"][0]
+    item = created_id(post(client, "/entries/new", content="Verified keys against a real fixture."))
+    assert (
+        "Significant technical decisions"
+        in client.get("/review/new?kind=Project%20retrospective").text
+    )
+    assert (
+        post(
+            client, "/review/new", title="Fiction rejected", evidence=example_entry["id"]
+        ).status_code
+        == 422
+    )
+    review = created_id(
+        post(
+            client,
+            "/review/new",
+            title="Retry retrospective",
+            kind="Project retrospective",
+            evidence=item,
+            verification="Observed identical results.",
+        )
+    )
+    response = client.get(f"/review/{review}")
+    assert f"/entries/{item}" in response.text and "Observed identical results" in response.text
+    assert "Verified keys against a real fixture" in client.get("/review").text
+    assert "I suspect the feed" not in client.get("/review").text
+    assert export(client)["review_evidence"] == [{"review_id": review, "entry_id": item}]
+    assert "[1](#entry-1)" not in client.get("/export/md").text
+    assert f"[{item}](#entry-{item})" in client.get("/export/md").text
+
+
+def test_input_validation_and_escaping(client):
+    assert post(client, "/entries/new", content="   ").status_code == 422
+    assert post(client, "/entries/new", content="x" * 16001).status_code == 422
+    assert (
+        post(client, "/entries/new", content="Invalid date", activity_date="2026-02-31").status_code
+        == 422
+    )
+    assert post(client, "/entries/new", content="Invalid type", kind="fake type").status_code == 422
+    assert (
+        post(client, "/entries/new", content="Invalid project", project_id="9999").status_code
+        == 422
+    )
+    assert (
+        post(
+            client, "/projects/new", name="Dates", start_date="2026-04-02", end_date="2026-04-01"
+        ).status_code
+        == 422
+    )
+    assert (
+        client.post("/entries/new", data={"content": "untrusted", "csrf": "wrong"}).status_code
+        == 403
+    )
+    assert client.get("/", headers={"Host": "untrusted.example.org"}).status_code == 400
+    entry = created_id(post(client, "/entries/new", content="<script>window.x=1</script>"))
+    result = client.get(f"/entries/{entry}")
+    assert "&lt;script&gt;window.x=1&lt;/script&gt;" in result.text
+    assert "frame-ancestors 'none'" in result.headers["Content-Security-Policy"]
+
+
+def test_instrument_handbook_cards_link_to_each_other(client):
+    handbook = client.get("/toolkit").text
+    assert "Instrument handbook" in handbook
+    cards = client.app.state.techniques
+    assert len({card.reference for card in cards.values()}) == len(cards)
+
+    for slug, card in cards.items():
+        path = f"/toolkit/{slug}"
+        assert f'href="{path}"' in handbook
+        response = client.get(path)
+        assert response.is_success
+        for text in (card.reference, "When to use it", "Method", "Associated techniques"):
+            assert text in response.text
+        assert "The Major's remarks" in response.text
+        related = findall(r'href="/toolkit/([^"]+)"', response.text)
+        assert related and all(target in cards for target in related)
+        assert not findall(r'href="[^"]+\.md"', response.text)
+
+    debugger = client.get("/toolkit/debugger").text
+    assert "FIELDNOTES · INSTRUMENT HANDBOOK · 004" in debugger
+    assert "Establish a breakpoint." in debugger
+    assert 'href="/toolkit/desk-check"' in debugger
+    assert "The Debugger" in client.get("/toolkit?question=Verify").text
+    assert "The Debugger" in client.get("/search?q=breakpoint&group=Toolkit").text
+
+
+def test_toolkit_template_prefills_an_entry(client):
+    investigation = created_id(post(client, "/workbench/new", title="Verify pipeline"))
+    response = client.get(
+        f"/entries/new?technique=verification&investigation={investigation}&question=verify"
+    )
+    assert response.status_code == 200
+    assert "Acceptance criterion:" in response.text
+    assert "Template from" in response.text
+    assert "Verification plan" in client.get("/toolkit?question=Verify").text

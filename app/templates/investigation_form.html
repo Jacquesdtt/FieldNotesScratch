@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% import "_ui.html" as ui %}
+{% block title %}{{ 'Edit investigation' if record else 'New investigation' }} · Fieldnotes{% endblock %}
+{% block body %}
+  <a class="back-link" href="{{ '/workbench/' ~ record.id if record else '/workbench' }}">Workbench</a>
+  {{ ui.heading('Edit investigation' if record else 'New investigation') }}
+  <form method="post" class="panel card-pad form-stack editor">
+    {{ ui.csrf_token(csrf) }}
+    {{ ui.input('title', 'Title', record.title if record else '', required=true) }}
+    {{ ui.area('problem', 'Problem statement', record.problem if record else '', 4, 'What is happening, and why does it matter?') }}
+    <div class="field-grid">
+      {{ ui.projects_select(projects, chosen_project) }}
+      {{ ui.options('guidance', 'Guidance', modes, record.guidance if record else 'Guided') }}
+      {{ ui.options('status', 'Status', ('Open', 'Paused', 'Closed'), record.status if record else 'Open') }}
+      {{ ui.input('notebook', 'Paper notebook and page', record.notebook if record else '', max=250) }}
+    </div>
+    <details class="disclosure"{% if record %} open{% endif %}>
+      <summary>Working context and references</summary>
+      <div class="form-stack">
+        {% for key, label in [('understanding', 'Current understanding'), ('questions', 'Remaining questions'), ('next_step', 'Next step'), ('references', 'References and links')] %}
+          {{ ui.area(key, label, record|attr(key) if record else '') }}
+        {% endfor %}
+      </div>
+    </details>
+    <div class="inline-group"><button class="button primary" type="submit">Save investigation</button><a href="{{ '/workbench/' ~ record.id if record else '/workbench' }}">Cancel</a></div>
+  </form>
+{% endblock %}

@@ -1,0 +1,9 @@
+# Interaction design
+
+Today is for orientation and capture. Its quick entry asks one question and saves directly to the chronological record. “Add details” carries the draft into the full entry form. Projects and investigations can be attached later. Workbench capture keeps a draft for each investigation question. The full entry form also keeps a content draft. Drafts belong to the browser profile and server address.
+
+The Workbench makes the five engineering questions available in any order. Guided reveals prompts, a worked example and relevant techniques. Structured shows the questions and workflow with fewer prompts. Independent opens as a plain investigation record with guidance on demand. The engineer can apply any mode at any time. The workflow is available separately so that an entry can record both a reasoning question and a work stage.
+
+Project history and Review point to the original logbook entries. An editable working-context summary helps resume an investigation, while the timeline preserves earlier thinking. The worked example is fictional and its entries are excluded from professional review evidence.
+
+The interface pairs a forest-green navigation rail with ivory writing surfaces, editorial headings and fine rules. Navigation keeps familiar section names and small icons. Folio and investigation references use the saved record IDs. Working context and linked evidence sit in lightly tinted margin panels, and Quick Capture uses dotted paper. The graduated scroll ruler supports clicking, dragging, touch and keyboard input. It narrows alongside the single-column layout, with native scrolling in forced-colors mode. A crosshair marks desktop controls, and editable text uses the text cursor. Forms have persistent labels, keyboard focus indicators and save feedback.
