@@ -3,9 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="color-scheme" content="light">
+  <meta name="color-scheme" content="dark light">
   <title>{% block title %}Fieldnotes{% endblock %}</title>
+  <script src="/static/theme.js"></script>
   <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/theme.css">
   <script src="/static/app.js" defer></script>
 </head>
 <body>
@@ -53,6 +55,9 @@
           <button type="submit" aria-label="Search"><span class="search-icon" aria-hidden="true"></span></button>
           <kbd aria-hidden="true">Ctrl K</kbd>
         </form>
+        <button class="button quiet theme-toggle" type="button" data-theme-toggle hidden>
+          <span class="theme-icon" aria-hidden="true"></span><span data-theme-label></span>
+        </button>
         <a class="button primary utility-capture" href="/entries/new" data-global-capture><span aria-hidden="true">+</span> Capture</a>
       </header>
       <main id="main" class="main{% block main_class %}{% endblock %}">

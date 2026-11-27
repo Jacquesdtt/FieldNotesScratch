@@ -1,0 +1,135 @@
+:root { color-scheme: light; }
+
+.utility-search { margin-inline-end: auto; }
+.button.theme-toggle {
+  flex: none;
+  min-width: 76px;
+  min-height: 40px;
+  padding-inline: 9px;
+  border: 1px solid var(--line-dark);
+  border-radius: 2px;
+  background: var(--panel);
+  color: var(--ink);
+}
+.button.theme-toggle:hover { background: var(--green-soft); }
+.theme-icon { font: 1.08rem/1 "Segoe UI Symbol", system-ui, sans-serif; }
+.theme-icon::before { content: "\263E\FE0E"; }
+
+@media (max-width: 640px) {
+  .button.theme-toggle { min-width: 40px; }
+  [data-theme-label] { display: none; }
+}
+
+@media screen {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #111214;
+    --panel: #1b1c1f;
+    --field-paper: #151619;
+    --sidebar: #151619;
+    --sidebar-text: #f5f5f3;
+    --sidebar-muted: #adb0b6;
+    --sidebar-line: #393b40;
+    --sidebar-selected: #232529;
+    --ink: #f5f5f3;
+    --muted: #adb0b6;
+    --green: #8ab5ff;
+    --green-dark: #8ab5ff;
+    --green-soft: #202b3b;
+    --sepia: #a5badd;
+    --line: #393b40;
+    --line-dark: #676b74;
+    --focus: #8ab5ff;
+    --active: #f5f5f3;
+    --active-ink: #111214;
+    --accent-hover: #c4d8f9;
+    --success: #9bd4b3;
+    --success-soft: #1c3026;
+    --error: #f3a7a2;
+    --error-soft: #352325;
+
+    & h1, & h2, & h3 { font-family: var(--sans); font-weight: 650; }
+    & a:hover, & summary:hover { color: var(--accent-hover); }
+    & ::selection { background: var(--focus); color: var(--paper); }
+    & .theme-icon::before { content: "\2600\FE0E"; }
+
+    & .sidebar { border-inline-end: 1px solid var(--sidebar-line); }
+    & .seal, & .brand-mark { border-color: var(--line-dark); color: var(--focus); }
+    & .sidebar :focus-visible, & .workflow-index :focus-visible { outline-color: var(--focus); }
+    & .sidebar :is(nav a, .export-links summary):hover { background: var(--sidebar-selected); color: var(--accent-hover); }
+    & .nav-icon { color: currentColor; }
+    & .local-dot, & .local-status i { background: var(--success); }
+    & .offline-dot { background: var(--muted); }
+
+    & .sidebar a[aria-current], & .tabs a[aria-current], & .week-strip > a[aria-current], & .primary {
+      background: var(--active);
+      border-color: var(--active);
+      color: var(--active-ink);
+    }
+    & .sidebar a[aria-current]:hover, & .tabs a[aria-current]:hover, & .week-strip > a[aria-current]:hover, & .primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+      color: var(--active-ink);
+    }
+    & .sidebar a[aria-current]::before { background: var(--focus); }
+    & .sidebar a[aria-current] .nav-icon { color: inherit; }
+    & .panel, & .button, & dialog { border-radius: 2px; }
+    & .quiet { border-color: var(--line-dark); }
+    & .secondary:hover, & .quiet:hover, & .tabs a:hover, & .workbench-card .secondary:hover {
+      background: var(--green-soft);
+      color: var(--accent-hover);
+    }
+    & .tag { border-color: var(--line-dark); }
+
+    & .today-header {
+      --drawing-paper: var(--panel);
+      --drawing-grid: #2c3542;
+      --drawing-accent: var(--accent-hover);
+    }
+    & .workbench-card, & .instrument-diagram { border-color: var(--line-dark); }
+    & .workbench-card { background: var(--panel); color: var(--ink); }
+    & .workbench-card p { color: var(--muted); }
+    & .instrument-diagram {
+      background-image: linear-gradient(90deg, var(--line) 1px, transparent 1px),
+                        linear-gradient(var(--line) 1px, transparent 1px);
+    }
+    & .instrument-diagram span, & .instrument-diagram i { border-color: var(--line-dark); }
+    & .instrument-diagram::before, & .instrument-diagram::after { background: var(--line-dark); }
+    & .margin-panel { background: var(--panel); }
+    & .workflow-index { background-image: none; }
+    & .page-ruler { background: var(--sidebar); }
+    & .ruler-scale {
+      background: linear-gradient(var(--line-dark) 1px, transparent 0) right top / 100% 10% repeat-y,
+                  linear-gradient(var(--line) 1px, transparent 0) right top / 55% 1% repeat-y;
+    }
+
+    & :is(.field input, .field textarea, .field select, .day-picker input) {
+      background-color: var(--field-paper);
+      color: var(--ink);
+    }
+    & .field select {
+      background-image: linear-gradient(45deg, transparent 48%, var(--muted) 50% 62%, transparent 64%),
+                        linear-gradient(-45deg, transparent 48%, var(--muted) 50% 62%, transparent 64%);
+    }
+    & .dotted {
+      background: radial-gradient(circle, var(--line) .65px, transparent 1.15px) 0 0 / 15px 15px var(--field-paper);
+    }
+    & dialog::backdrop { background: rgb(0 0 0 / .72); }
+    & .notice { background: var(--success-soft); border-color: var(--success); color: var(--success); }
+    & .notice.error { background: var(--error-soft); border-color: var(--error); color: var(--error); }
+    & .major-status[data-error="true"] { color: var(--error); }
+    & .drawing-board iframe { background: var(--field-paper); }
+  }
+}
+
+@media print {
+  .shell, .desk-grid { display: block; }
+  .sidebar, .utility { display: none; }
+  body, .panel { background: white; }
+  .workflow-index, .drawing-board, .drawing-board-bar {
+    background: white;
+    color: var(--ink);
+    border-color: var(--line);
+  }
+  :is(.workflow-index, .drawing-board) :is(a, strong, .workflow-step, p, span) { color: var(--ink); }
+}
